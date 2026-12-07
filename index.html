@@ -2485,16 +2485,75 @@ function convertirFechaPilote(valor){
   }
 
   const texto = String(valor).trim();
+  const normalizado = texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  if(
+    !normalizado ||
+    ['no aplica', 'sin registrar', 'n/a', 'na', '-'].includes(normalizado)
+  ){
+    return null;
+  }
+
+  // Fecha serial de Sheets cuando el CSV la entrega como texto.
+  if(/^\d+(?:\.\d+)?$/.test(normalizado)){
+    const serial = Number(normalizado);
+    if(serial > 1000){
+      return new Date(Date.UTC(1899, 11, 30) + serial * 86400000);
+    }
+  }
 
   // Formato DD/MM/YYYY
-  const partes = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  const partes = normalizado.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
 
   if(partes){
-    return new Date(
+    const fecha = new Date(
       Number(partes[3]),
       Number(partes[2]) - 1,
       Number(partes[1])
     );
+    return fecha.getFullYear() === Number(partes[3]) &&
+      fecha.getMonth() === Number(partes[2]) - 1 &&
+      fecha.getDate() === Number(partes[1])
+      ? fecha
+      : null;
+  }
+
+  // Formato del CSV publicado: "31 octubre 2026" o "31 de octubre de 2026".
+  const partesEspanol = normalizado.match(
+    /^(\d{1,2})(?:\s+de)?\s+([a-z]+)(?:\s+de)?\s+(\d{4})$/
+  );
+
+  if(partesEspanol){
+    const meses = {
+      enero:0,
+      febrero:1,
+      marzo:2,
+      abril:3,
+      mayo:4,
+      junio:5,
+      julio:6,
+      agosto:7,
+      septiembre:8,
+      setiembre:8,
+      octubre:9,
+      noviembre:10,
+      diciembre:11
+    };
+    const dia = Number(partesEspanol[1]);
+    const mes = meses[partesEspanol[2]];
+    const anio = Number(partesEspanol[3]);
+
+    if(mes === undefined) return null;
+
+    const fecha = new Date(anio, mes, dia);
+    return fecha.getFullYear() === anio &&
+      fecha.getMonth() === mes &&
+      fecha.getDate() === dia
+      ? fecha
+      : null;
   }
 
   const fecha = new Date(texto);
@@ -2514,15 +2573,27 @@ function obtenerPilotesRestriccion(){
 
     const replanteo = convertirFechaPilote(p[11]);
     const fundido = convertirFechaPilote(p[10]);
+    const fundidoSinFecha =
+      p[10] === null ||
+      p[10] === undefined ||
+      ['', 'no aplica', 'sin registrar', 'n/a', 'na', '-'].includes(
+        String(p[10]).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      );
 
     // Debe tener fecha de replanteo
     if(!replanteo || ahora < replanteo.getTime()) return false;
 
+    // Una fecha de fundido anterior al replanteo indica datos inconsistentes.
+    if(fundido && fundido.getTime() < replanteo.getTime()) return false;
+
     // Sin fundido: restricción activa
-    if(!fundido) return true;
+    if(fundidoSinFecha) return true;
+
+    // No generar buffer cuando hay un valor de fundido que no se pudo interpretar.
+    if(!fundido) return false;
 
     // Con fundido: restricción hasta 48 horas después
-    return ahora < fundido.getTime() + 48 * 3600000;
+    return ahora < fundido.getTime() + HORAS_RESTRICCION * 3600000;
 
   });
 }
@@ -2594,7 +2665,7 @@ fuentesRestriccion.forEach(p => {
     const d=world(p[1],p[2]);
     const restringido=pilotesRestringidos.has(p);
     // diseño: anillo punteado
-    if(showD){ctx.beginPath();ctx.arc(d.x,d.y,rad,0,7);ctx.setLineDash([3,3]);ctx.lineWidth=1.3;ctx.strokeStyle='rgba(139,151,168,.7)';ctx.stroke();ctx.setLineDash([]);}
+    if(showD && !restringido){ctx.beginPath();ctx.arc(d.x,d.y,rad,0,7);ctx.setLineDash([3,3]);ctx.lineWidth=1.3;ctx.strokeStyle='rgba(139,151,168,.7)';ctx.stroke();ctx.setLineDash([]);}
     if(p[4] && showB){
       // posición visual del replanteado, exagerada ×devMag desde el diseño
       const bx=p[1]+(p[5]-p[1])*devMag, by=p[2]+(p[6]-p[2])*devMag;
@@ -2618,20 +2689,6 @@ if(restringido){
 
   ctx.fillStyle = COLOR_PILOTE_RESTRINGIDO;
   ctx.fill();
-
-  ctx.beginPath();
-
-  ctx.arc(
-    d.x,
-    d.y,
-    Math.max(6, rad + 4),
-    0,
-    Math.PI * 2
-  );
-
-  ctx.strokeStyle = 'rgba(139,151,168,.7)';
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
 
 }
 
