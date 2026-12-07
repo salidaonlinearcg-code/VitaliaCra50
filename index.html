@@ -2462,22 +2462,179 @@ function bg(){
   return step;
 }
 
+
+// ======================================================
+// RESTRICCIÓN DE PILOTES: BUFFER 5 METROS / 48 HORAS
+// ======================================================
+
+const BUFFER_RESTRICCION = 5;
+const HORAS_RESTRICCION = 48;
+const COLOR_BUFFER_RESTRICCION = '#ffcf4a';
+const COLOR_PILOTE_RESTRINGIDO = '#a78bfa';
+
+// Convierte fechas provenientes de Google Sheets
+function convertirFechaPilote(valor){
+
+  if(valor === null || valor === undefined || valor === '') {
+    return null;
+  }
+
+  // Fecha serial de Excel / Google Sheets
+  if(typeof valor === 'number' && valor > 1000){
+    return new Date(Date.UTC(1899, 11, 30) + valor * 86400000);
+  }
+
+  const texto = String(valor).trim();
+
+  // Formato DD/MM/YYYY
+  const partes = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+
+  if(partes){
+    return new Date(
+      Number(partes[3]),
+      Number(partes[2]) - 1,
+      Number(partes[1])
+    );
+  }
+
+  const fecha = new Date(texto);
+
+  return isNaN(fecha.getTime()) ? null : fecha;
+}
+
+
+// Identificar pilotes que generan restricciones
+
+
+function obtenerPilotesRestriccion(){
+
+  const ahora = Date.now();
+
+  return PILES.filter(p => {
+
+    const replanteo = convertirFechaPilote(p[11]);
+    const fundido = convertirFechaPilote(p[10]);
+
+    // Debe tener fecha de replanteo
+    if(!replanteo || ahora < replanteo.getTime()) return false;
+
+    // Sin fundido: restricción activa
+    if(!fundido) return true;
+
+    // Con fundido: restricción hasta 48 horas después
+    return ahora < fundido.getTime() + 48 * 3600000;
+
+  });
+}
+
+function obtenerPilotesRestringidos(pilotesFuente){
+
+  const restringidos = new Set();
+
+  pilotesFuente.forEach(fuente => {
+    PILES.forEach(vecino => {
+      if(
+        vecino !== fuente &&
+        Math.hypot(
+          vecino[1] - fuente[1],
+          vecino[2] - fuente[2]
+        ) <= BUFFER_RESTRICCION
+      ){
+        restringidos.add(vecino);
+      }
+    });
+  });
+
+  return restringidos;
+}
+
 function draw(){
   ctx.clearRect(0,0,W,H);const step=bg();
   const s=baseScale*cam.zoom, rad=Math.max(2.4,(META.diam/2)*s);
+  
+// ======================================================
+// DIBUJAR BUFFER DE RESTRICCIÓN DE 5 METROS
+// ======================================================
+
+const fuentesRestriccion = obtenerPilotesRestriccion();
+const pilotesRestringidos = obtenerPilotesRestringidos(fuentesRestriccion);
+
+fuentesRestriccion.forEach(p => {
+
+  const centro = world(p[1], p[2]);
+
+  const radio = BUFFER_RESTRICCION * s;
+
+  ctx.beginPath();
+
+  ctx.arc(
+    centro.x,
+    centro.y,
+    radio,
+    0,
+    Math.PI * 2
+  );
+
+  // Área de restricción
+  ctx.fillStyle = 'rgba(255, 207, 74, 0.13)';
+  ctx.fill();
+
+  // Borde del buffer
+  ctx.strokeStyle = COLOR_BUFFER_RESTRICCION;
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6, 4]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+});
+
   const showD=document.getElementById('lyDesign').checked, showB=document.getElementById('lyBuilt').checked, showV=document.getElementById('lyVec').checked;
   PILES.forEach(p=>{
     if(filterHide(p))return;
     const d=world(p[1],p[2]);
+    const restringido=pilotesRestringidos.has(p);
     // diseño: anillo punteado
     if(showD){ctx.beginPath();ctx.arc(d.x,d.y,rad,0,7);ctx.setLineDash([3,3]);ctx.lineWidth=1.3;ctx.strokeStyle='rgba(139,151,168,.7)';ctx.stroke();ctx.setLineDash([]);}
     if(p[4] && showB){
       // posición visual del replanteado, exagerada ×devMag desde el diseño
       const bx=p[1]+(p[5]-p[1])*devMag, by=p[2]+(p[6]-p[2])*devMag;
-      const b=world(bx,by); const col=devColor(p[7]);
+      const b=world(bx,by); const col=restringido?COLOR_PILOTE_RESTRINGIDO:devColor(p[7]);
       if(showV){ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=col;ctx.lineWidth=devMag>1?1.6:1.2;ctx.stroke();}
       ctx.beginPath();ctx.arc(b.x,b.y,Math.max(2.6,rad*.75),0,7);ctx.fillStyle=col;ctx.fill();ctx.lineWidth=1;ctx.strokeStyle='#0c1016';ctx.stroke();
     }
+    
+// Marcar visualmente los pilotes restringidos
+if(restringido){
+
+  ctx.beginPath();
+
+  ctx.arc(
+    d.x,
+    d.y,
+    Math.max(3, rad * 0.6),
+    0,
+    Math.PI * 2
+  );
+
+  ctx.fillStyle = COLOR_PILOTE_RESTRINGIDO;
+  ctx.fill();
+
+  ctx.beginPath();
+
+  ctx.arc(
+    d.x,
+    d.y,
+    Math.max(6, rad + 4),
+    0,
+    Math.PI * 2
+  );
+
+  ctx.strokeStyle = 'rgba(139,151,168,.7)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+}
+
     if(rad>3){
       ctx.fillStyle='rgba(232,237,244,.85)';
       ctx.font='600 9px IBM Plex Mono';
