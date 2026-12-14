@@ -607,7 +607,7 @@
 </button>
     <div class="brand"><img src="logo bajoterra.svg" class="mark" alt="Logo">   <b>   </b></div>
     <div class="file-pill">
-      <span class="control-label">📐Control de replanteo·</span><b id="filePill">PILOTES_BARCELONA.dwg</b>
+      <span class="control-label">📐Control de replanteo·</span><b id="filePill">Cargando informacion ...</b>
     </div>
     <div class="header-spacer"></div>
     <div class="live"><span class="dot"></span> <span id="liveTxt">i76 conectado</span></div>
@@ -3858,6 +3858,9 @@ function renderTowerButtons(){
 
 function selectProject(id){
 
+  // Evitar mostrar el nombre de un proyecto anterior
+  document.getElementById('filePill').textContent =
+    'Cargando proyecto...';
   // Buscar el proyecto por su código
   activeProj = PROJECTS[id];
 
@@ -4075,7 +4078,88 @@ if(filter==='bad'){
     return `<div class="pt-row ${p[0]===selId?'sel':''}" onclick="locate('${p[0]}')"><div class="id" style="color:${TOWERC[p[3]]}">${p[0]}</div><div>${badge}</div><div class="dev">${dev}</div><div class="dev" style="color:var(--txt-dim)">${p[3]}</div></div>`;
   }).join('');
 }
-function locate(id){selId=id;const p=PILES.find(x=>x[0]===id);cam.zoom=Math.max(cam.zoom,10);const s=baseScale*cam.zoom;cam.ox=-(p[1]-cx0)*s;cam.oy=(p[2]-cy0)*s;draw();renderList();openDetail(id);}
+
+let animacionLocalizador = null;
+
+function locate(id) {
+  const p = PILES.find(x => String(x[0]) === String(id));
+  if (!p) return;
+
+  // Seleccionar e iluminar sin abrir atributos
+  selId = p[0];
+
+  document.getElementById('detail').classList.remove('show');
+
+  // Cancelar animación anterior
+  if (animacionLocalizador !== null) {
+    cancelAnimationFrame(animacionLocalizador);
+  }
+
+  const inicio = {
+    zoom: cam.zoom,
+    ox: cam.ox,
+    oy: cam.oy
+  };
+
+  const zoomFinal = Math.max(cam.zoom, 10);
+  const escala = baseScale * zoomFinal;
+
+  // Respetar la transformación del plano
+  const punto = viewStyle === 'plan'
+    ? planCoords(p[1], p[2])
+    : { x: p[1] - cx0, y: p[2] - cy0 };
+
+  const centroX = viewStyle === 'plan' ? planCenterX : 0;
+  const centroY = viewStyle === 'plan' ? planCenterY : 0;
+
+  // Coordenadas correctas para centrar en el canvas
+  const destino = {
+    zoom: zoomFinal,
+    ox: -(punto.x - centroX) * escala,
+    oy: (punto.y - centroY) * escala
+  };
+
+  const duracion = 700;
+  const inicioTiempo = performance.now();
+
+  function animar(ahora) {
+    const t = Math.min(
+      (ahora - inicioTiempo) / duracion,
+      1
+    );
+
+    const suave = t * t * (3 - 2 * t);
+
+    cam.zoom = inicio.zoom +
+      (destino.zoom - inicio.zoom) * suave;
+
+    cam.ox = inicio.ox +
+      (destino.ox - inicio.ox) * suave;
+
+    cam.oy = inicio.oy +
+      (destino.oy - inicio.oy) * suave;
+
+    draw();
+
+    if (t < 1) {
+      animacionLocalizador =
+        requestAnimationFrame(animar);
+    } else {
+      cam.zoom = destino.zoom;
+      cam.ox = destino.ox;
+      cam.oy = destino.oy;
+
+      animacionLocalizador = null;
+
+      draw();
+    }
+  }
+
+  animacionLocalizador =
+    requestAnimationFrame(animar);
+
+  renderList();
+}
 function closeDetail(){document.getElementById('detail').classList.remove('show');selId=null;draw();renderList();}
 function openDetail(id){
   const p=PILES.find(x=>x[0]===id); if(!p)return;
