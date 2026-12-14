@@ -36,7 +36,7 @@
   .btn-ghost{background:var(--panel-2);color:var(--txt);border:1px solid var(--line)}
   .btn-ghost:hover{border-color:var(--amber);color:var(--amber)}
   .center{position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden}
-  .stats{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
   .stat{background:var(--panel);padding:12px 15px}
   .stat .sl{font-family:var(--mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--txt-faint)}
   .stat .sv{font-size:20px;font-weight:800;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
@@ -797,7 +797,7 @@ function computeMeta(piles, baseMeta={tol:7.5,diam:0.6}){
     sumdev += d;
     maxdev = Math.max(maxdev,d);
     if(d<=baseMeta.tol) tol_ok++;
-    else if(d<=12) tol_warn++;
+    else if(d<=15) tol_warn++;
     else tol_bad++;
   }
   return {
@@ -1418,6 +1418,7 @@ const cv=document.getElementById('map'),ctx=cv.getContext('2d'),tipEl=document.g
 let DPR=Math.max(1,window.devicePixelRatio||1);
 let cam={zoom:1,ox:0,oy:0},drag=null,W=0,H=0,baseScale=1;
 let cx0=0, cy0=0;
+let planAngle=0, planCenterX=0, planCenterY=0, planCadAligned=false;
 const TOWERC={T1:'#ff7a2f',T2:'#3ad6c7'};
 /* =========================================================
    OPENSTREETMAP — TOPOGRÁFICO
@@ -2134,7 +2135,18 @@ function statusOf(p){if(!p[4])return'pend';const d=p[7];return d<=7.5?'ok':d<=15
 
 
 
-function world(x,y){const s=baseScale*cam.zoom;return{x:W/2+(x-cx0)*s+cam.ox,y:H/2-(y-cy0)*s+cam.oy};}
+function planCoords(x,y){
+  const dx=x-cx0,dy=y-cy0,c=Math.cos(planAngle),s=Math.sin(planAngle);
+  return{x:dx*c+dy*s,y:-dx*s+dy*c};
+}
+
+function world(x,y){
+  const s=baseScale*cam.zoom;
+  const p=viewStyle==='plan'?planCoords(x,y):{x:x-cx0,y:y-cy0};
+  const centerX=viewStyle==='plan'?planCenterX:0;
+  const centerY=viewStyle==='plan'?planCenterY:0;
+  return{x:W/2+(p.x-centerX)*s+cam.ox,y:H/2-(p.y-centerY)*s+cam.oy};
+}
 
 function drawCadLayer(layer){
 
@@ -2270,17 +2282,96 @@ function resize(){
   draw();
 }
 
-function fitView(){const sx=Math.max(META.maxx-META.minx,5),sy=Math.max(META.maxy-META.miny,5),pad=70;baseScale=Math.min((W-pad*2)/sx,(H-pad*2)/sy);cam={zoom:1,ox:0,oy:0};draw();}
+function fitView(){
+  const pad=70;
+  let minX=0,maxX=META.maxx-META.minx,minY=0,maxY=META.maxy-META.miny;
+
+  planAngle=0;
+  planCenterX=0;
+  planCenterY=0;
+  planCadAligned=false;
+
+  if(viewStyle==='plan' && PILES.length>1){
+    const cadLayers=[];
+    if(typeof T1__LAYER!=='undefined')cadLayers.push(T1__LAYER);
+    if(typeof T2__LAYER!=='undefined')cadLayers.push(T2__LAYER);
+    if(typeof PARAMENTO_LAYER!=='undefined')cadLayers.push(PARAMENTO_LAYER);
+
+    let longestCadSegment=0;
+    let cadAngle=null;
+
+    const inspectCoordinates=coords=>{
+      if(!Array.isArray(coords))return;
+      if(coords.length>=2 && Array.isArray(coords[0]) && typeof coords[0][0]==='number'){
+        for(let i=1;i<coords.length;i++){
+          const dx=coords[i][0]-coords[i-1][0];
+          const dy=coords[i][1]-coords[i-1][1];
+          const length=Math.hypot(dx,dy);
+          if(length>longestCadSegment){
+            longestCadSegment=length;
+            cadAngle=Math.atan2(dy,dx);
+          }
+        }
+        return;
+      }
+      coords.forEach(inspectCoordinates);
+    };
+
+    cadLayers.forEach(layer=>{
+      (layer.features||[]).forEach(feature=>{
+        inspectCoordinates(feature.geometry?.coordinates);
+      });
+    });
+
+    if(cadAngle!==null){
+      planAngle=cadAngle;
+      planCadAligned=true;
+    }else{
+      let covXX=0,covYY=0,covXY=0;
+
+      PILES.forEach(p=>{
+        const dx=p[1]-cx0,dy=p[2]-cy0;
+        covXX+=dx*dx;
+        covYY+=dy*dy;
+        covXY+=dx*dy;
+      });
+
+      const spread=Math.hypot(covXX-covYY,2*covXY);
+      const major=(covXX+covYY+spread)/2;
+      const minor=(covXX+covYY-spread)/2;
+
+      if(major>0 && major>minor*1.05){
+        planAngle=.5*Math.atan2(2*covXY,covXX-covYY);
+      }
+    }
+
+    minX=Infinity;maxX=-Infinity;minY=Infinity;maxY=-Infinity;
+    PILES.forEach(p=>{
+      const point=planCoords(p[1],p[2]);
+      minX=Math.min(minX,point.x);maxX=Math.max(maxX,point.x);
+      minY=Math.min(minY,point.y);maxY=Math.max(maxY,point.y);
+    });
+    planCenterX=(minX+maxX)/2;
+    planCenterY=(minY+maxY)/2;
+    minX-=planCenterX;maxX-=planCenterX;
+    minY-=planCenterY;maxY-=planCenterY;
+  }
+
+  const sx=Math.max(maxX-minX,5),sy=Math.max(maxY-minY,5);
+  baseScale=Math.min((W-pad*2)/sx,(H-pad*2)/sy);
+  cam={zoom:1,ox:0,oy:0};
+  draw();
+}
 function zoomBy(f){cam.zoom*=f;cam.ox*=f;cam.oy*=f;draw();}
 
 function bg(){
 
   /*
-    TOP0GRÁFICO:
+    TERRENO / TOPOGRÁFICO:
     el canvas queda transparente para que
-    OSM aparezca debajo.
+    el mapa base aparezca debajo.
   */
-  if(viewStyle==='topo'){
+  if(viewStyle==='topo' || viewStyle==='terr'){
 
     ctx.clearRect(
       0,0,W,H
@@ -2288,11 +2379,6 @@ function bg(){
 
     setOSM(true);
 
-    /*
-      Mantengo la cuadrícula existente,
-      pero mucho más suave para que no tape
-      el mapa de calles.
-    */
     const s =
       baseScale*cam.zoom;
 
@@ -2319,49 +2405,51 @@ function bg(){
     const px =
       step*s;
 
-    ctx.strokeStyle =
-      'rgba(30,60,80,.16)';
+    if(viewStyle==='topo'){
+      ctx.strokeStyle =
+        'rgba(30,60,80,.16)';
 
-    ctx.lineWidth=1;
+      ctx.lineWidth=1;
 
-    const o0 =
-      world(cx0,cy0);
+      const o0 =
+        world(cx0,cy0);
 
-    const ox =
-      ((o0.x)%px+px)%px;
+      const ox =
+        ((o0.x)%px+px)%px;
 
-    const oy =
-      ((o0.y)%px+px)%px;
+      const oy =
+        ((o0.y)%px+px)%px;
 
-    ctx.beginPath();
+      ctx.beginPath();
 
-    for(
-      let x=ox;
-      x<W;
-      x+=px
-    ){
-      ctx.moveTo(x,0);
-      ctx.lineTo(x,H);
+      for(
+        let x=ox;
+        x<W;
+        x+=px
+      ){
+        ctx.moveTo(x,0);
+        ctx.lineTo(x,H);
+      }
+
+      for(
+        let y=oy;
+        y<H;
+        y+=px
+      ){
+        ctx.moveTo(0,y);
+        ctx.lineTo(W,y);
+      }
+
+      ctx.stroke();
     }
-
-    for(
-      let y=oy;
-      y<H;
-      y+=px
-    ){
-      ctx.moveTo(0,y);
-      ctx.lineTo(W,y);
-    }
-
-    ctx.stroke();
 
     return step;
   }
 
   /*
-    PLAN / TERRENO:
-    se desactiva OSM y se mantiene el
-    comportamiento visual anterior.
+    PLANO:
+    se desactiva el mapa base y se conserva
+    el fondo visual anterior.
   */
   setOSM(false);
 
@@ -3010,7 +3098,7 @@ function drawCadLayer(layer){
 
   
 function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
-function north(){const x=W-44,y=H-58;ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(7,8);ctx.lineTo(0,2);ctx.lineTo(-7,8);ctx.closePath();ctx.fillStyle='#ff7a2f';ctx.fill();ctx.fillStyle='#e8edf4';ctx.font='700 12px Archivo';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText('N',0,10);ctx.restore();}
+function north(){const x=W-44,y=H-58;ctx.save();ctx.translate(x,y);if(viewStyle==='plan')ctx.rotate(planAngle);ctx.beginPath();ctx.moveTo(0,-20);ctx.lineTo(7,8);ctx.lineTo(0,2);ctx.lineTo(-7,8);ctx.closePath();ctx.fillStyle='#ff7a2f';ctx.fill();ctx.fillStyle='#e8edf4';ctx.font='700 12px Archivo';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText('N',0,10);ctx.restore();}
 function scale(step){const s=baseScale*cam.zoom,px=step*s,x=20,y=H-30;ctx.strokeStyle='#e8edf4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+px,y);ctx.moveTo(x,y-5);ctx.lineTo(x,y+5);ctx.moveTo(x+px,y-5);ctx.lineTo(x+px,y+5);ctx.stroke();ctx.fillStyle='#e8edf4';ctx.font='600 11px IBM Plex Mono';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText(fmt(step,0)+' m',x,y-8);}
 
 function hexA(hex,a){const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;}
@@ -3522,6 +3610,9 @@ function setV(v){
   }
   else{
     setOSM(false);
+    // Centrar y ajustar el plano
+    fitView();
+    return;
   }
 
   draw();
@@ -3582,7 +3673,7 @@ function actualizarContadores(){
       fundidos++;
 
       // Fuera de tolerancia
-      if(Number(p[7]) > 12){
+      if(Number(p[7]) > 15){
         fuera++;
       }
 
@@ -3707,7 +3798,7 @@ function renderTowerButtons(){
     }
 
     if(filter === 'bad'){
-      return estaFundido(p) && Number(p[7]) > 12;
+      return estaFundido(p) && Number(p[7]) > 15;
     }
 
     return true;
@@ -3972,7 +4063,7 @@ if(filter==='bad'){
     String(fechaFundido).trim() !== '' &&
     String(fechaFundido).trim().toLowerCase() !== 'sin registrar';
 
-  return estaFundido && p[7] > 12;
+  return estaFundido && p[7] > 15;
 }
 
     return true;
@@ -4223,5 +4314,16 @@ function expReport(){const pct=Math.round(100*META.done/META.n);toast('Reporte d
 function toast(t,s){document.getElementById('toastTxt').innerHTML=`${t}${s?`<small>${s}</small>`:''}`;const el=document.getElementById('toast');el.classList.add('show');clearTimeout(window._t);window._t=setTimeout(()=>el.classList.remove('show'),3400);}
 
 window.addEventListener('resize',()=>{DPR=Math.max(1,window.devicePixelRatio||1);resize();});
+window.addEventListener('load',()=>{
+  if(
+    viewStyle==='plan' &&
+    !planCadAligned &&
+    cam.zoom===1 &&
+    cam.ox===0 &&
+    cam.oy===0
+  ){
+    fitView();
+  }
+},{once:true});
 selectProject('VITALIAKRA50');
 </script>
