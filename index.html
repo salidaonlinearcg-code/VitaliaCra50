@@ -111,6 +111,7 @@
   .pt-row .id{font-family:var(--mono);font-size:12px;font-weight:600}
   .badge{font-family:var(--mono);font-size:9.5px;font-weight:600;padding:3px 7px;border-radius:20px;text-align:center;width:fit-content}
   .b-ok{background:rgba(95,217,122,.15);color:var(--green)}
+  .b-exec{background:rgba(0,191,255,.15);color:var(--cyan)}
   .b-warn{background:rgba(255,207,74,.15);color:var(--yellow)}
   .b-bad{background:rgba(255,92,108,.15);color:var(--red)}
   .b-pend{background:rgba(139,151,168,.12);color:var(--txt-dim)}
@@ -120,6 +121,104 @@
   .toast.show{transform:translateX(-50%) translateY(0)}
   .toast .ti{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--amber),#ff5a1f);display:flex;align-items:center;justify-content:center;flex:none;color:#1a0f06}
   .toast small{display:block;color:var(--txt-dim);font-weight:400;font-size:11.5px;margin-top:2px}
+  .assistant-fab{
+    position:fixed;
+    right:24px;
+    bottom:24px;
+    z-index:1200;
+    width:54px;
+    height:54px;
+    border:1px solid rgba(30,144,255,.55);
+    border-radius:50%;
+    background:linear-gradient(135deg,var(--amber),#0f52ba);
+    color:#071524;
+    box-shadow:0 8px 28px rgba(30,144,255,.38);
+    font-size:23px;
+    cursor:pointer;
+    transition:.18s;
+  }
+  .assistant-fab:hover{transform:translateY(-2px);box-shadow:0 12px 34px rgba(30,144,255,.48)}
+  .assistant-fab.open{background:var(--panel-2);color:var(--amber)}
+  .assistant-fab svg{width:30px;height:30px;display:block;margin:auto}
+  .assistant-panel{
+    position:fixed;
+    right:24px;
+    bottom:88px;
+    z-index:1199;
+    width:370px;
+    max-height:calc(100vh - 116px);
+    display:none;
+    overflow:hidden;
+    background:rgba(15,20,28,.98);
+    border:1px solid var(--line);
+    border-radius:16px;
+    box-shadow:0 18px 52px rgba(0,0,0,.58);
+    backdrop-filter:blur(12px);
+  }
+  .assistant-panel.open{display:flex;flex-direction:column}
+  .assistant-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 15px;
+    border-bottom:1px solid var(--line);
+  }
+  .assistant-title{font-weight:700;font-size:14px}
+  .assistant-title small{display:block;margin-top:2px;color:var(--txt-dim);font-family:var(--mono);font-size:9.5px;font-weight:400}
+  .assistant-head-actions{display:flex;gap:6px}
+  .assistant-minimize{
+    width:28px;height:28px;border:1px solid var(--line);border-radius:8px;
+    background:var(--panel-2);color:var(--txt-dim);cursor:pointer;
+  }
+  .assistant-minimize:hover{border-color:var(--amber);color:var(--amber)}
+  .assistant-close{
+    width:28px;height:28px;border:1px solid var(--line);border-radius:8px;
+    background:var(--panel-2);color:var(--txt-dim);cursor:pointer;
+  }
+  .assistant-close:hover{border-color:var(--amber);color:var(--amber)}
+  .assistant-panel.minimized .assistant-scopes,
+  .assistant-panel.minimized .assistant-queries,
+  .assistant-panel.minimized .assistant-content{
+    display:none;
+  }
+  .assistant-panel.minimized .assistant-head{
+    border-bottom:none;
+  }
+  .assistant-scopes{display:flex;gap:6px;padding:12px 15px 8px;overflow-x:auto}
+  .assistant-scopes button,.assistant-query{
+    flex:none;border:1px solid var(--line);border-radius:9px;background:transparent;
+    color:var(--txt-dim);padding:7px 10px;font-size:11px;cursor:pointer;
+  }
+  .assistant-scopes button.active,.assistant-query:hover{
+    border-color:var(--amber);color:var(--amber);background:rgba(30,144,255,.08)
+  }
+  .assistant-queries{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0 15px 12px}
+  .assistant-query{width:100%;min-height:42px;text-align:left;line-height:1.25}
+  .assistant-query.full{grid-column:1/-1}
+  .assistant-date-row{
+    grid-column:1/-1;display:flex;align-items:center;gap:8px;
+    padding:8px 10px;border:1px solid var(--line);border-radius:9px;
+  }
+  .assistant-date-row label{
+    flex:1;color:var(--txt-dim);font-size:11px;line-height:1.25;
+  }
+  .assistant-date-row input{
+    width:132px;background:var(--panel-2);border:1px solid var(--line);
+    color:var(--txt);border-radius:8px;padding:7px;color-scheme:dark;
+  }
+  .assistant-content{padding:0 15px 15px;overflow-y:auto}
+  .assistant-response{
+    border:1px solid var(--line);border-radius:11px;padding:11px 12px;
+    background:var(--panel-2);font-size:12.5px;line-height:1.45;
+  }
+  .assistant-response strong{display:block;color:var(--cyan);font-size:15px;margin-bottom:3px}
+  .assistant-response.none strong{color:var(--txt-dim)}
+  .assistant-results{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+  .assistant-result{
+    border:1px solid rgba(58,214,199,.35);border-radius:8px;background:rgba(58,214,199,.08);
+    color:var(--cyan);padding:6px 8px;font-family:var(--mono);font-size:10.5px;cursor:pointer;
+  }
+  .assistant-result:hover{background:rgba(58,214,199,.16);border-color:var(--cyan)}
   /* =========================================================
    VERSIÓN MÓVIL
    ========================================================= */
@@ -127,6 +226,19 @@
   display:none;
 }
 @media (max-width: 768px){
+  .assistant-fab{
+    right:12px;
+    bottom:calc(18vh + 16px);
+    width:50px;
+    height:50px;
+  }
+  .assistant-panel{
+    left:10px;
+    right:10px;
+    bottom:calc(18vh + 76px);
+    width:auto;
+    max-height:60dvh;
+  }
   .side-overlay{
     display:block;
 
@@ -765,6 +877,45 @@
   </aside>
 </div>
 <div class="toast" id="toast"><div class="ti">✓</div><div id="toastTxt"></div></div>
+<button class="assistant-fab" id="assistantFab" aria-label="Abrir asistente de consultas" aria-expanded="false" onclick="SmartAssistant.toggle()">
+  <svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="23" width="18" height="5" rx="2.5" fill="currentColor" stroke="none"/>
+    <circle cx="8" cy="25.5" r="1.3" fill="#071524" stroke="none"/>
+    <circle cx="16" cy="25.5" r="1.3" fill="#071524" stroke="none"/>
+    <path d="M7 23v-6h11l4 6"/>
+    <path d="M12 17l3-8h7l3 8"/>
+    <path d="M16 9h7"/>
+    <path d="M21 17l7-9 2 2-6 9"/>
+    <path d="M24 19l5 3"/>
+    <path d="M27 22l4 2-2 4-5-2"/>
+  </svg>
+</button>
+<section class="assistant-panel" id="assistantPanel" aria-label="Asistente de consultas">
+  <div class="assistant-head">
+    <div class="assistant-title">Asistente de consultas<small>BajoTerra.icg </small></div>
+    <div class="assistant-head-actions">
+      <button class="assistant-minimize" id="assistantMinimize" type="button" aria-label="Minimizar asistente" aria-expanded="true" onclick="SmartAssistant.minimize()">−</button>
+      <button class="assistant-close" type="button" aria-label="Cerrar asistente" onclick="SmartAssistant.close()">×</button>
+    </div>
+  </div>
+  <div class="assistant-scopes" id="assistantScopes" aria-label="Ámbito de la consulta"></div>
+  <div class="assistant-queries" aria-label="Consultas disponibles">
+    <button class="assistant-query full" type="button" onclick="SmartAssistant.consultar('faltan')">¿Cuántos pilotes faltan?</button>
+    <button class="assistant-query" type="button" onclick="SmartAssistant.consultar('pueden')">¿Cuáles se pueden hacer?</button>
+    <button class="assistant-query" type="button" onclick="SmartAssistant.consultar('haciendo')">¿Cuáles se están haciendo?</button>
+    <div class="assistant-date-row">
+      <label for="assistantDate">¿Qué pilotes se hicieron?</label>
+      <input id="assistantDate" type="date" lang="es-CO" aria-label="Fecha de fundido">
+    </div>
+    <button class="assistant-query full" type="button" onclick="SmartAssistant.consultar('fecha')">Consultar fecha seleccionada</button>
+  </div>
+  <div class="assistant-content">
+    <div class="assistant-response" id="assistantResponse" aria-live="polite">
+      Elige el ámbito y una consulta.
+    </div>
+    <div class="assistant-results" id="assistantResults"></div>
+  </div>
+</section>
 
 <script defer src="./T1_.js"></script>
 <script defer src="./T2_.js"></script>
@@ -2136,7 +2287,22 @@ function setOSM(enabled){
 const fmt=(n,d=2)=>n.toLocaleString('es-CO',{minimumFractionDigits:d,maximumFractionDigits:d});
 // Variables/ indices: 0 id,1 x,2 y,3 tower,4 status,5 ax,6 ay,7 devcm, 8 Volumen Teorico, 9 volumen final, fecha de fundido
 function devColor(dev){return dev<=7.5?'#5fd97a':dev<=15?'#ffcf4a':'#ff5c6c';}
-function statusOf(p){if(!p[4])return'pend';const d=p[7];return d<=7.5?'ok':d<=15?'warn':'bad';}
+function statusOf(p){
+  if(!p[4])return 'pend';
+
+  const fechaFundido = p[10];
+  const sinFechaFundido =
+    fechaFundido === null ||
+    fechaFundido === undefined ||
+    ['', 'sin registrar', 'no aplica', 'n/a', 'na', '-'].includes(
+      String(fechaFundido).trim().toLowerCase()
+    );
+
+  if(sinFechaFundido)return 'exec';
+
+  const d=p[7];
+  return d<=7.5?'ok':d<=15?'warn':'bad';
+}
 
 
 
@@ -2584,6 +2750,7 @@ function convertirFechaPilote(valor){
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
+  const textoFecha = normalizado.replace(/(\d{4})3$/, '$1');
 
   if(
     !normalizado ||
@@ -2617,7 +2784,7 @@ function convertirFechaPilote(valor){
   }
 
   // Formato del CSV publicado: "31 octubre 2026" o "31 de octubre de 2026".
-  const partesEspanol = normalizado.match(
+  const partesEspanol = textoFecha.match(
     /^(\d{1,2})(?:\s+de)?\s+([a-z]+)(?:\s+de)?\s+(\d{4})$/
   );
 
@@ -2651,7 +2818,7 @@ function convertirFechaPilote(valor){
       : null;
   }
 
-  const fecha = new Date(texto);
+  const fecha = new Date(textoFecha);
 
   return isNaN(fecha.getTime()) ? null : fecha;
 }
@@ -2729,7 +2896,7 @@ fuentesRestriccion.forEach(p => {
 
   const centro = world(p[1], p[2]);
 
-  const radio = BUFFER_RESTRICCION * s;
+  const radio = Math.abs(BUFFER_RESTRICCION * s);
 
   ctx.beginPath();
 
@@ -2794,6 +2961,14 @@ fuentesRestriccion.forEach(p => {
       ctx.textBaseline='bottom';
       ctx.fillText(p[0],d.x,d.y-rad-4);
       }
+
+    if(SmartAssistant.hasHighlight(p[0])){
+      ctx.beginPath();
+      ctx.arc(d.x,d.y,Math.max(rad+5,9),0,Math.PI*2);
+      ctx.lineWidth=2.5;
+      ctx.strokeStyle='#fff';
+      ctx.stroke();
+    }
 
   });
   if(selId){const p=PILES.find(x=>x[0]===selId);if(p){const d=world(p[1],p[2]);ctx.beginPath();ctx.arc(d.x,d.y,Math.max(rad+5,9),0,7);ctx.lineWidth=2.5;ctx.strokeStyle='#fff';ctx.stroke();}}
@@ -4105,7 +4280,7 @@ if(filter==='bad'){
   });
   document.getElementById('list').innerHTML=rows.map(p=>{
     const st=statusOf(p);
-    const badge=st==='pend'?'<span class="badge b-pend">Pendiente</span>':st==='ok'?'<span class="badge b-ok"> Fundido .</span>':st==='warn'?'<span class="badge b-warn">Revisar</span>':'<span class="badge b-bad">Fuera de tol.</span>';
+    const badge=st==='pend'?'<span class="badge b-pend">Pendiente</span>':st==='exec'?'<span class="badge b-exec">En ejecución</span>':st==='ok'?'<span class="badge b-ok"> Fundido .</span>':st==='warn'?'<span class="badge b-warn">Revisar</span>':'<span class="badge b-bad">Fuera de tol.</span>';
     const dev=p[4]?`<span style="color:${devColor(p[7])}">${fmt(p[7],1)} cm</span>`:'<span style="color:var(--txt-faint)">—</span>';
     return `<div class="pt-row ${p[0]===selId?'sel':''}" onclick="locate('${p[0]}')"><div class="id" style="color:${TOWERC[p[3]]}">${p[0]}</div><div>${badge}</div><div class="dev">${dev}</div><div class="dev" style="color:var(--txt-dim)">${p[3]}</div></div>`;
   }).join('');
@@ -4199,7 +4374,7 @@ function openDetail(id){
   document.getElementById('dId').textContent=p[0];
   document.getElementById('dTw').textContent='· Torre '+p[3].slice(1);
   const bEl=document.getElementById('dStatus');
-  const map={pend:['Pendiente · sin replantear','b-pend'],ok:[' Fundido (≤7.5 cm)','b-ok'],warn:[' (7.5–15 cm)','b-warn'],bad:['DESVIACION RADIAL (>15 cm)','b-bad']};
+  const map={pend:['Pendiente · sin replantear','b-pend'],exec:['En ejecución','b-exec'],ok:[' Fundido (≤7.5 cm)','b-ok'],warn:[' (7.5–15 cm)','b-warn'],bad:['DESVIACION RADIAL (>15 cm)','b-bad']};
   bEl.textContent=map[st][0]; bEl.className='dbadge '+map[st][1];
 
   const deEl=document.getElementById('dDE'),dnEl=document.getElementById('dDN');
@@ -4408,6 +4583,314 @@ function toggleMobilePanel(){
       : '18vh';
 
 }
+const SmartAssistant = (()=>{
+  const MESES = {
+    enero:0, febrero:1, marzo:2, abril:3, mayo:4, junio:5,
+    julio:6, agosto:7, septiembre:8, setiembre:8, octubre:9,
+    noviembre:10, diciembre:11
+  };
+  let highlights = new Set();
+  let scope = 'all';
+
+  function normalizar(texto){
+    return String(texto || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g,'')
+      .replace(/\s+/g,' ')
+      .trim();
+  }
+
+  function claveFechaLocal(fecha){
+    if(!fecha || isNaN(fecha.getTime()))return null;
+    return [
+      fecha.getFullYear(),
+      String(fecha.getMonth()+1).padStart(2,'0'),
+      String(fecha.getDate()).padStart(2,'0')
+    ].join('-');
+  }
+
+  function claveFechaValor(valor){
+    const fecha = convertirFechaPilote(valor);
+    if(!fecha)return null;
+    const texto = String(valor).trim();
+    const esSerial = typeof valor === 'number' ||
+      /^\d+(?:\.\d+)?$/.test(texto);
+
+    if(esSerial){
+      return [
+        fecha.getUTCFullYear(),
+        String(fecha.getUTCMonth()+1).padStart(2,'0'),
+        String(fecha.getUTCDate()).padStart(2,'0')
+      ].join('-');
+    }
+
+    return claveFechaLocal(fecha);
+  }
+
+  function fechaDePregunta(texto){
+    const q = normalizar(texto);
+    const hoy = new Date();
+
+    if(q.includes('hoy')){
+      return new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate());
+    }
+
+    if(q.includes('ayer')){
+      return new Date(hoy.getFullYear(),hoy.getMonth(),hoy.getDate()-1);
+    }
+
+    let match = q.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if(match){
+      return new Date(Number(match[1]),Number(match[2])-1,Number(match[3]));
+    }
+
+    match = q.match(/(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
+    if(match){
+      return new Date(Number(match[3]),Number(match[2])-1,Number(match[1]));
+    }
+
+    match = q.match(/(\d{1,2})(?:\s+de)?\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+de)?(?:\s+(\d{4}))?/);
+    if(match){
+      const anio = match[3] ? Number(match[3]) : hoy.getFullYear();
+      return new Date(anio,MESES[match[2]],Number(match[1]));
+    }
+
+    return null;
+  }
+
+  function escaparHtml(texto){
+    return String(texto)
+      .replace(/&/g,'&amp;')
+      .replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;')
+      .replace(/'/g,'&#039;');
+  }
+
+  function fechaLegible(fecha){
+    return fecha.toLocaleDateString('es-CO',{
+      day:'numeric',month:'long',year:'numeric'
+    });
+  }
+
+  function filtrarPorTorre(matches,q){
+    const torre = q.match(/(?:torre\s*|t)(\d+)/);
+    if(!torre)return matches;
+    return matches.filter(p=>p[3].toUpperCase()===`T${torre[1]}`);
+  }
+
+  function crearRespuesta(matches,tipo,fecha){
+    const response = document.getElementById('assistantResponse');
+    const results = document.getElementById('assistantResults');
+    const count = matches.length;
+    const alcance = scope === 'all'
+      ? 'en total'
+      : scope === 'S'
+        ? 'en la Torre SC · Salón comunal'
+        : `en la Torre ${scope.slice(1)}`;
+    const etiquetas = {
+      faltan:{singular:'falta',plural:'faltan'},
+      pueden:{singular:'se puede hacer',plural:'se pueden hacer'},
+      haciendo:{singular:'se está haciendo',plural:'se están haciendo'},
+      fecha:{singular:'se hizo',plural:'se hicieron'}
+    };
+    const etiqueta = count===1
+      ? etiquetas[tipo].singular
+      : etiquetas[tipo].plural;
+    const fechaTexto = tipo==='fecha' && fecha
+      ? ` el ${fechaLegible(fecha)}`
+      : '';
+
+    response.className = 'assistant-response' + (count ? '' : ' none');
+
+    if(!count){
+      response.innerHTML =
+        '<strong>Ninguno</strong>' +
+        `No hay pilotes que ${etiqueta}${fechaTexto} ${alcance}.`;
+      results.innerHTML = '';
+      limpiarSeleccion();
+      return;
+    }
+
+    const plural = count === 1 ? '' : 's';
+    const iluminado = count === 1
+      ? 'El pilote está iluminado'
+      : 'Los pilotes están iluminados';
+
+    response.innerHTML =
+      `<strong>${count} pilote${plural}</strong> ` +
+      `${etiqueta}${fechaTexto} ${alcance}. ${iluminado} en el mapa.`;
+
+    limpiarSeleccion();
+    highlights = new Set(matches.map(p=>p[0]));
+    results.innerHTML = matches.slice(0,30).map(p =>
+      `<button class="assistant-result" type="button" ` +
+      `onclick="SmartAssistant.ver('${escaparHtml(p[0])}')">` +
+      `${escaparHtml(p[0])}</button>`
+    ).join('');
+
+    filter = 'all';
+    towerFilter = 'all';
+    renderList();
+    renderTowerButtons();
+    draw();
+  }
+
+  function consultar(tipo){
+    let matches = PILES.slice();
+
+    if(scope !== 'all'){
+      matches = matches.filter(p=>p[3].toUpperCase()===scope);
+    }
+
+    if(tipo==='faltan'){
+      matches = matches.filter(p=>{
+        const estado = statusOf(p);
+        return estado==='pend' || estado==='exec';
+      });
+    }else if(tipo==='pueden'){
+      const fuentes = obtenerPilotesRestriccion();
+      const restringidos = obtenerPilotesRestringidos(fuentes);
+      matches = matches.filter(p=>{
+        return statusOf(p)==='pend' && !restringidos.has(p);
+      });
+    }else if(tipo==='haciendo'){
+      matches = matches.filter(p=>statusOf(p)==='exec');
+    }else if(tipo==='fecha'){
+      const valor = document.getElementById('assistantDate').value;
+      const partes = valor.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+      if(!partes){
+        const response = document.getElementById('assistantResponse');
+        response.className = 'assistant-response none';
+        response.innerHTML =
+          '<strong>Selecciona una fecha</strong>' +
+          'Elige el día para consultar los pilotes fundidos.';
+        document.getElementById('assistantResults').innerHTML = '';
+        limpiarSeleccion();
+        return;
+      }
+
+      const fecha = new Date(
+        Number(partes[1]),
+        Number(partes[2])-1,
+        Number(partes[3])
+      );
+      const clave = claveFechaLocal(fecha);
+
+      matches = matches.filter(p=>claveFechaValor(p[10])===clave);
+      crearRespuesta(matches,tipo,fecha);
+      return;
+    }else{
+      return;
+    }
+
+    crearRespuesta(matches,tipo);
+  }
+
+  function toggle(){
+    const panel = document.getElementById('assistantPanel');
+    const fab = document.getElementById('assistantFab');
+    if(panel.classList.contains('minimized')){
+      panel.classList.remove('minimized');
+      actualizarBotonMinimizar(false);
+      renderScopes();
+      return;
+    }
+    const open = panel.classList.toggle('open');
+    fab.classList.toggle('open',open);
+    fab.setAttribute('aria-expanded',open ? 'true' : 'false');
+    if(open){
+      renderScopes();
+    }else{
+      limpiarSeleccion();
+    }
+  }
+
+  function close(){
+    const panel = document.getElementById('assistantPanel');
+    panel.classList.remove('open','minimized');
+    actualizarBotonMinimizar(false);
+    const fab = document.getElementById('assistantFab');
+    fab.classList.remove('open');
+    fab.setAttribute('aria-expanded','false');
+    limpiarSeleccion();
+  }
+
+  function minimizar(){
+    const panel = document.getElementById('assistantPanel');
+    const minimized = panel.classList.toggle('minimized');
+    actualizarBotonMinimizar(minimized);
+  }
+
+  function actualizarBotonMinimizar(minimized){
+    const boton = document.getElementById('assistantMinimize');
+    boton.textContent = minimized ? '+' : '−';
+    boton.setAttribute('aria-label',minimized ? 'Expandir asistente' : 'Minimizar asistente');
+    boton.setAttribute('aria-expanded',minimized ? 'false' : 'true');
+  }
+
+  function limpiarSeleccion(){
+    highlights.clear();
+    closeDetail();
+  }
+
+  function renderScopes(){
+    const contenedor = document.getElementById('assistantScopes');
+    const torres = [...new Set(PILES.map(p=>p[3]))]
+      .filter(torre=>/^T\d+$/.test(torre) || torre==='S')
+      .sort();
+    const botones = [
+      `<button type="button" class="${scope==='all'?'active':''}" ` +
+      `onclick="SmartAssistant.setScope('all')">Total</button>`
+    ];
+
+    torres.forEach(torre=>{
+      const torreSegura = escaparHtml(torre);
+      const etiqueta = torre === 'S'
+        ? 'SC · Salón comunal'
+        : torreSegura;
+      botones.push(
+        `<button type="button" class="${scope===torre?'active':''}" ` +
+        `onclick="SmartAssistant.setScope('${torreSegura}')">` +
+        `${etiqueta}</button>`
+      );
+    });
+
+    contenedor.innerHTML = botones.join('');
+
+    const dateInput = document.getElementById('assistantDate');
+    if(!dateInput.value){
+      const fechas = PILES
+        .map(p=>claveFechaValor(p[10]))
+        .filter(Boolean)
+        .sort();
+      dateInput.value = fechas.length ? fechas[fechas.length-1] : '';
+    }
+  }
+
+  function setScope(nuevaTorre){
+    scope = nuevaTorre;
+    renderScopes();
+    limpiarSeleccion();
+  }
+
+  function ver(id){
+    locate(id);
+    openDetail(id);
+  }
+
+  return {
+    toggle,
+    close,
+    consultar,
+    minimize:minimizar,
+    setScope,
+    ver,
+    hasHighlight:id=>highlights.has(id)
+  };
+})();
 document.addEventListener('click',e=>{
 
   if(window.innerWidth > 768) return;
